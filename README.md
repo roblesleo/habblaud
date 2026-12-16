@@ -788,6 +788,29 @@ room, with the **GROK** tag, what it is doing right now, and the session's token
   automatic detection.
 - Docker does not mount `~/.grok`. Run Habblaud in Node mode to see these sessions.
 
+### Antigravity (optional, off by default)
+
+**Google Antigravity** conversations (the `agy` CLI and the Antigravity 2.0 app) join the office with
+`HABBLAUD_ANTIGRAVITY=1`: a character in the project's room, with the **AGY** badge, what it is doing now, the model and
+the conversation's tokens.
+
+- Habblaud only reads the files Antigravity already writes in `~/.gemini/antigravity-cli` (CLI) and
+  `~/.gemini/antigravity` (2.0 app): the `presence/<conversation>.lock` lock (held while the conversation is open;
+  Habblaud only probes it, never takes it), the transcript `brain/<conversation>/.system_generated/logs/transcript.jsonl`
+  and, to learn the project folder, `cache/last_conversations.json` and the CLI logs in `log/`. It never opens the login
+  token, `settings.json` or the SQLite databases, and never writes in that folder. There is no network call.
+- The project folder is not in the transcript. When none of those files has it (the 2.0 app keeps it only in SQLite),
+  the `Cwd` of the last command run is used and, without it, the home folder.
+- Status: a request or tool in progress is working; the model's final answer is idle; a pending question
+  (`ask_question`) raises the hand. A command's permission request is not recorded, so that hand doesn't show. On macOS
+  and in Docker, where the lock can't be seen, the conversation counts as open while the transcript changed in the last
+  10 minutes.
+- Input tokens include cache reads. There is no cost, message box or plan-window card.
+- If you already send Antigravity through `POST /api/external/events` (hooks), there is no duplicate character: a
+  conversation shown by this source removes its external agent from the office and ignores its events from then on.
+- These files are not a stable API: an Antigravity update may drop details until the source is adjusted.
+  `HABBLAUD_ANTIGRAVITY_DIRS` lists the folders instead of detecting them. Docker doesn't mount `~/.gemini`.
+
 ### Other tools (external agents)
 
 Tools without their own support in Habblaud join the office by sending events to `POST /api/external/events`, from a
@@ -955,6 +978,8 @@ Everything works without configuring anything. If you need to adjust something, 
 | `HABBLAUD_CODEX_DIRS` | automatic detection | Codex folders, comma-separated (instead of `~/.codex*` and `CODEX_HOME`). |
 | `HABBLAUD_GROK` | on | `0` turns off Grok Build in the office. |
 | `HABBLAUD_GROK_DIRS` | automatic detection | Grok Build folders, comma-separated (instead of `~/.grok*` and `GROK_HOME`). |
+| `HABBLAUD_ANTIGRAVITY` | off | `1` turns on Antigravity conversations (`agy` CLI and 2.0 app) in the office. |
+| `HABBLAUD_ANTIGRAVITY_DIRS` | automatic detection | Antigravity folders, comma-separated (instead of `~/.gemini/antigravity-cli` and `~/.gemini/antigravity`). |
 | `HABBLAUD_CODEX_BIN` | `codex` from PATH (on Windows, `codex.exe`) | The Codex binary that delivers the messages (`codex queue`), in Node mode or in `npm run codex:bridge`, and that the parallel channel uses to join the daemon. |
 | `HABBLAUD_OPENCODE_URL` | off | Address of the `opencode serve` server (e.g. `http://127.0.0.1:4096`), in Node mode. Origin only: no user, path or query. Without it, OpenCode stays off. |
 | `HABBLAUD_OPENCODE_PASSWORD_FILE` | — | File with the server password (basic auth, user `opencode`). Read when Habblaud starts; it wins over `HABBLAUD_OPENCODE_PASSWORD`. |
@@ -1119,6 +1144,7 @@ The "Habblaud" name next to the icon and the link preview image stay the project
   stats come from there too.
 - **Subagents:** the transcripts in `<sessão>/subagents/` (including those from workflows) become characters linked to the
   agent that called them.
+- **Antigravity** (only with `HABBLAUD_ANTIGRAVITY=1`): open conversations come from `~/.gemini/antigravity-cli` and `~/.gemini/antigravity` (presence lock, transcript, `cache/last_conversations.json` and CLI logs), with no network call. The login token, `settings.json` and SQLite databases are not opened.
 - **Grok Build:** open `grok` sessions come from `~/.grok` (`active_sessions.json` and the tail of `updates.jsonl`), the same way, with no network call. The editor, `cursor-agent` and cloud agents are not read.
 - **GitHub:** PRs, pushes, CI and releases come from the same transcript lines (the command and its output, or the
   `gitOperation` that Claude Code itself records); nothing is queried on GitHub.

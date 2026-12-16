@@ -8,7 +8,7 @@ import { shortcutHint } from './model';
 import { tr } from '../../../shared/i18n';
 
 /** Nome de cada ferramenta como aparece nos textos. */
-export const PROVIDER_NAME: Record<Provider, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', grok: 'Grok Build', external: tr('Agente externo') };
+export const PROVIDER_NAME: Record<Provider, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', grok: 'Grok Build', antigravity: 'Antigravity', external: tr('Agente externo') };
 
 /** Ferramenta de um agente, conta, sessão ou pedido (ausente = Claude Code). */
 export function providerOf(x: { provider?: Provider } | null | undefined): Provider {
@@ -63,11 +63,11 @@ export function accountChipLabel(account: Pick<AccountInfo, 'name' | 'email' | '
 
 /**
  * Texto do escritório vazio. Os atalhos ("atalhos c ou d") são só das contas do Claude Code, que vêm de aliases do
- * shell (a letra de uma conta do Codex ou do Grok Build não é um atalho); o Codex e o Grok Build só entram quando há
+ * shell (a letra de uma conta do Codex, do Grok Build ou do Antigravity não é um atalho); o Codex e o Grok Build só entram quando há
  * uma conta deles. A conta do OpenCode não tem atalho e fica de fora.
  */
 export function emptyOfficeHint(accounts: readonly Pick<AccountInfo, 'short' | 'provider'>[]): string {
-  const keys = shortcutHint(accounts.filter((a) => !isCodex(a) && a.provider !== 'opencode' && a.provider !== 'grok'));
+  const keys = shortcutHint(accounts.filter((a) => !isCodex(a) && a.provider !== 'opencode' && a.provider !== 'grok' && a.provider !== 'antigravity'));
   const atalhos = keys ? ` (${keys})` : '';
   const grok = accounts.some((a) => a.provider === 'grok');
   const codex = accounts.some(isCodex);

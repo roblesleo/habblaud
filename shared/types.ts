@@ -17,10 +17,12 @@ export type AgentKind = 'main' | 'sub';
  * - opencode: OpenCode (servidor `opencode serve`, API v2; fonte em sources/opencode/);
  * - grok: Grok Build, a CLI `grok` (pasta ~/.grok / GROK_HOME; fonte em sources/grok/). O editor e os cloud agents
  *   não entram por aqui;
+ * - antigravity: Google Antigravity, a CLI `agy` e o app Antigravity 2.0 (pastas ~/.gemini/antigravity-cli e
+ *   ~/.gemini/antigravity; fonte em sources/antigravity/, desligada por padrão: HABBLAUD_ANTIGRAVITY=1 liga);
  * - external: agente de uma ferramenta sem suporte próprio, que entra mandando eventos para
  *   POST /api/external/events (server/sources/external/source.ts). Uma conta por ferramenta: o nome dela é o da conta.
  */
-export type Provider = 'claude' | 'codex' | 'opencode' | 'grok' | 'external';
+export type Provider = 'claude' | 'codex' | 'opencode' | 'grok' | 'antigravity' | 'external';
 
 /**
  * Estado de alto nível de um agente — é o que dirige o comportamento do personagem.

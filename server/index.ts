@@ -47,6 +47,8 @@ import { CodexHistory } from './sources/codex/history';
 import { CodexSource } from './sources/codex/source';
 import { discoverGrokDirs } from './sources/grok/accounts';
 import { GrokSource } from './sources/grok/source';
+import { discoverAntigravityDirs } from './sources/antigravity/accounts';
+import { AntigravitySource } from './sources/antigravity/source';
 import { OpenCodeSource } from './sources/opencode/source';
 import { ExternalSource } from './sources/external/source';
 import { createBuildReader, readBuildInfo } from './build';
@@ -165,6 +167,14 @@ if (codex) agents.add(codex);
 const grokDirs = config.grok ? discoverGrokDirs(process.env, config.home) : [];
 const grok = grokDirs.length ? new GrokSource({ accounts, office, dirs: grokDirs, env: process.env, home: config.home }) : undefined;
 if (grok) agents.add(grok);
+// Fonte do Google Antigravity (CLI `agy` e app 2.0, sources/antigravity/): desligada por padrão; HABBLAUD_ANTIGRAVITY=1
+// liga. Uma conversa que ela mostra tira do escritório o agente externo da mesma conversa (os ganchos do Antigravity
+// mandando para POST /api/external/events), e a fonte externa passa a ignorar os eventos dela.
+const antigravityDirs = config.antigravity ? discoverAntigravityDirs(process.env, config.home) : [];
+const antigravity = antigravityDirs.length
+  ? new AntigravitySource({ accounts, office, dirs: antigravityDirs, env: process.env, home: config.home, onClaim: (id) => external?.release(id) })
+  : undefined;
+if (antigravity) agents.add(antigravity);
 // Fonte do OpenCode (sources/opencode/): desligada por padrão; liga com HABBLAUD_OPENCODE_URL (ver config.ts).
 const opencode = config.opencode ? new OpenCodeSource({ accounts, office, config: config.opencode }) : undefined;
 if (opencode) agents.add(opencode);
@@ -173,7 +183,7 @@ if (opencode) agents.add(opencode);
 const codexLive: CodexLive | undefined = codex;
 // Agentes externos (ferramentas sem suporte próprio): entram por POST /api/external/events;
 // HABBLAUD_EXTERNAL=0 desliga (a rota responde 404).
-const external = config.external ? new ExternalSource({ accounts, office, ttlMin: config.externalTtlMin }) : undefined;
+const external = config.external ? new ExternalSource({ accounts, office, ttlMin: config.externalTtlMin, claimed: (session) => antigravity?.claims(session) ?? false }) : undefined;
 if (external) agents.add(external);
 // Chave local do hook do Codex (codex/key.ts), só com o Codex no escritório: a prova das chamadas do hook que não vêm
 // pelo loopback (no Docker, todas). Fora do Docker, ~/.habblaud/codex-hook.key (a pasta do codex-hook.json que o hook lê),
@@ -639,6 +649,12 @@ server.listen(config.port, config.host, () => {
     log.info(tr('   Grok Build: {0} conta(s), {1} sessão(ões) aberta(s).', [grokDirs.length, open]));
   } else {
     log.info(tr('   Grok Build: {0}.', [config.grok ? tr('nenhuma pasta do Grok Build encontrada (defina HABBLAUD_GROK_DIRS)') : tr('desligado (HABBLAUD_GROK=0)')]));
+  }
+  if (antigravity) {
+    const open = antigravity.sources().reduce((n, s) => n + s.sessions, 0);
+    log.info(tr('   Antigravity: {0} pasta(s), {1} conversa(s) aberta(s).', [antigravityDirs.length, open]));
+  } else if (config.antigravity) {
+    log.info(tr('   Antigravity: nenhuma pasta do Antigravity encontrada (defina HABBLAUD_ANTIGRAVITY_DIRS).'));
   }
   const oc = config.opencode;
   if (oc) log.info(tr('   OpenCode: ligado em {0} ({1}).', [oc.url, oc.password ? tr('com senha') : tr('sem senha')]));

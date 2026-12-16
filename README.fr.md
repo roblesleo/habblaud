@@ -823,6 +823,31 @@ salle du projet, avec le badge **GROK**, ce qu'il fait maintenant, et les tokens
   `HABBLAUD_GROK_DIRS` liste les dossiers à la place de la détection.
 - Docker ne monte pas `~/.grok`. Lancez Habblaud en mode Node pour voir ces sessions.
 
+### Antigravity (optionnel, désactivé par défaut)
+
+Les conversations de **Google Antigravity** (la CLI `agy` et l'app Antigravity 2.0) entrent dans le bureau avec
+`HABBLAUD_ANTIGRAVITY=1` : un personnage dans la salle du projet, avec le badge **AGY**, ce qu'il fait maintenant, le
+modèle et les tokens de la conversation.
+
+- Habblaud lit seulement les fichiers qu'Antigravity écrit déjà dans `~/.gemini/antigravity-cli` (CLI) et
+  `~/.gemini/antigravity` (app 2.0) : le verrou `presence/<conversation>.lock` (tenu tant que la conversation est
+  ouverte ; Habblaud ne fait que le sonder, sans jamais le prendre), le transcript
+  `brain/<conversation>/.system_generated/logs/transcript.jsonl` et, pour connaître le dossier du projet,
+  `cache/last_conversations.json` et les logs de la CLI dans `log/`. Il n'ouvre jamais le token de connexion,
+  `settings.json` ni les bases SQLite, et n'écrit jamais dans ce dossier. Aucun appel réseau.
+- Le dossier du projet n'est pas dans le transcript. Quand aucun de ces fichiers ne l'indique (l'app 2.0 le garde
+  seulement dans SQLite), c'est le `Cwd` de la dernière commande lancée et, sans lui, le dossier personnel.
+- Statut : une demande ou un outil en cours, c'est au travail ; la réponse finale du modèle, c'est inactif ; une question
+  en attente (`ask_question`) lève la main. La demande de permission d'une commande n'est pas enregistrée, donc cette
+  main n'apparaît pas. Sur macOS et dans Docker, où le verrou ne se voit pas, la conversation compte comme ouverte tant
+  que le transcript a changé dans les 10 dernières minutes.
+- Les tokens d'entrée incluent le cache lu. Pas de coût, de boîte de message ni de carte de fenêtre de forfait.
+- Si vous envoyez déjà Antigravity par `POST /api/external/events` (hooks), pas de personnage en double : la
+  conversation affichée par la source retire du bureau son agent externe et ignore ses événements ensuite.
+- Ces fichiers ne sont pas une API stable : une mise à jour d'Antigravity peut retirer des détails jusqu'à ce que la
+  source soit ajustée. `HABBLAUD_ANTIGRAVITY_DIRS` liste les dossiers au lieu de les détecter. Docker ne monte pas
+  `~/.gemini`.
+
 ### Autres outils (agents externes)
 
 Les outils sans prise en charge propre dans Habblaud entrent dans le bureau en envoyant des événements à
@@ -989,6 +1014,8 @@ Tout fonctionne sans rien configurer. Si vous avez besoin d'ajuster quelque chos
 | `HABBLAUD_CODEX_DIRS` | détection automatique | Dossiers de Codex, séparés par des virgules (à la place de `~/.codex*` et `CODEX_HOME`). |
 | `HABBLAUD_GROK` | activé | `0` désactive Grok Build dans le bureau. |
 | `HABBLAUD_GROK_DIRS` | détection automatique | Dossiers de Grok Build, séparés par des virgules (à la place de `~/.grok*` et `GROK_HOME`). |
+| `HABBLAUD_ANTIGRAVITY` | désactivé | `1` active les conversations d'Antigravity (CLI `agy` et app 2.0) dans le bureau. |
+| `HABBLAUD_ANTIGRAVITY_DIRS` | détection automatique | Dossiers d'Antigravity, séparés par des virgules (à la place de `~/.gemini/antigravity-cli` et `~/.gemini/antigravity`). |
 | `HABBLAUD_CODEX_BIN` | `codex` du PATH (sous Windows, `codex.exe`) | Le binaire de Codex qui remet les messages (`codex queue`), en mode Node ou dans `npm run codex:bridge`, et que le canal parallèle utilise pour se joindre au daemon. |
 | `HABBLAUD_OPENCODE_URL` | désactivé | Adresse du serveur `opencode serve` (par exemple `http://127.0.0.1:4096`), en mode Node. Origine seule : sans utilisateur, chemin ni paramètres. Sans elle, OpenCode reste désactivé. |
 | `HABBLAUD_OPENCODE_PASSWORD_FILE` | — | Fichier contenant le mot de passe du serveur (basic auth, utilisateur `opencode`). Lu au démarrage de Habblaud ; il l'emporte sur `HABBLAUD_OPENCODE_PASSWORD`. |
@@ -1158,6 +1185,7 @@ Le nom « Habblaud » à côté de l'icône et l'image d'aperçu du lien restent
   les tâches, le titre, le modèle et les statistiques.
 - **Sous-agents :** les transcripts dans `<sessão>/subagents/` (y compris ceux des workflows) deviennent des personnages
   liés à l'agent qui les a appelés.
+- **Antigravity** (seulement avec `HABBLAUD_ANTIGRAVITY=1`) : les conversations ouvertes viennent de `~/.gemini/antigravity-cli` et `~/.gemini/antigravity` (verrou de présence, transcript, `cache/last_conversations.json` et logs de la CLI), sans appel réseau. Le token de connexion, `settings.json` et les bases SQLite ne sont pas ouverts.
 - **Grok Build :** les sessions `grok` ouvertes viennent de `~/.grok` (`active_sessions.json` et la fin de `updates.jsonl`), de la même façon, sans appel réseau. L'éditeur, `cursor-agent` et les cloud agents ne sont pas lus.
 - **GitHub :** les PR, les pushs, la CI et les releases proviennent des mêmes lignes du transcript (la commande et sa
   sortie, ou le `gitOperation` que Claude Code enregistre lui-même) ; rien n'est demandé à GitHub.

@@ -485,6 +485,34 @@ chamada de rede. `HABBLAUD_GROK=0` desliga; sem pasta, não entra. `HABBLAUD_GRO
 Agentes do Grok Build não sobem ao Habblaud World: o protocolo só conhece `claude` e `codex`, e mandá-los como Claude
 seria outro produto (`projection.ts`). Os tokens que o Meu dia já somou deles continuam no total do prédio.
 
+## Antigravity
+
+O Google Antigravity: a CLI `agy` (`~/.gemini/antigravity-cli`) e o app 2.0 (`~/.gemini/antigravity`). A fonte
+(`sources/antigravity/`, `provider: 'antigravity'`) é só leitura, sem chamada de rede, e **desligada por padrão**:
+`HABBLAUD_ANTIGRAVITY=1` liga. `HABBLAUD_ANTIGRAVITY_DIRS` substitui a detecção. O formato dos arquivos não é uma API
+estável: os testes (`read.test.ts`, `source.test.ts`) usam transcripts de exemplo para pegar mudanças.
+
+- **Contas** (`accounts.ts`): uma por pasta com `brain/` ou `presence/` (só pela existência). Token de login,
+  `settings.json`, os bancos SQLite e os `.pb`/`.pbtxt` nunca são abertos. Nome pela pasta ("Antigravity CLI").
+- **Quem está no escritório** (`source.ts`): `presence/<conversa>.lock` travado (flock), sondado com o mesmo código do
+  Codex (`codex/locks.ts`), nunca adquirido. Sem como ver a trava (macOS, Docker), vale o transcript modificado nos
+  últimos 10 minutos. Trava solta espera 5 s e encerra. Id `<conta>:<conversa>`.
+- **Sala**: `cache/last_conversations.json` (pasta -> última conversa; só a CLI), senão os logs `log/cli-*.log` das
+  últimas 48 h (`workspaceDirs=[...]` do processo e as linhas `conversation <id>` depois dela; relidos só quando crescem),
+  senão o `Cwd` do último `run_command`, senão a pasta pessoal. Se a pasta aparecer depois, o personagem muda de sala.
+- **O que está fazendo**: `brain/<conversa>/.system_generated/logs/transcript.jsonl`, lido do ponto onde parou
+  (`read.ts`). `USER_INPUT` é o pedido (o miolo de `<USER_REQUEST>`); `PLANNER_RESPONSE` traz modelo, tokens
+  (`input_tokens` + `cache_read_tokens`; `output_tokens`) e `tool_calls`, que ficam pendentes até o passo de resultado
+  (`GENERIC`) de cada uma, na ordem; resposta sem ferramenta, `ERROR` ou `ERROR_MESSAGE` encerram o turno. `ask_question`
+  pendente vira `waiting`; o pedido de permissão de um comando não é gravado. As ferramentas viram as atividades do Claude
+  Code quando há equivalente (`run_command` = Bash, `view_file` = Read...).
+- **Ganchos**: uma conversa que a fonte mostra chama `onClaim`, que tira do escritório o agente externo da mesma
+  conversa (`ExternalSource.release`), e a fonte externa passa a ignorar os eventos dela (`claimed`).
+- **Fora**: subagentes (a ligação com a conversa pai fica no SQLite), custo, janela de plano, mensagens pelo escritório
+  e o terminal (`transcriptPathOf` é `undefined`). O Docker não monta `~/.gemini`.
+
+Agentes do Antigravity não sobem ao Habblaud World, como os do Grok Build (`projection.ts`).
+
 ## OpenCode
 
 Ligado só com `HABBLAUD_OPENCODE_URL`. A fonte (`sources/opencode/`, `provider: 'opencode'`) é só leitura: `GET /api/info`, `/api/session`, `/api/session/active`, `/api/session/:id` e o SSE `GET /api/event`, com basic auth `opencode:<senha>` quando há senha (`HABBLAUD_OPENCODE_PASSWORD_FILE` vence `HABBLAUD_OPENCODE_PASSWORD`). Nada é escrito no servidor.

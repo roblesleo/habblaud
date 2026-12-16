@@ -10,6 +10,16 @@ do meio (0.**3**.0).
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Google Antigravity no escritório (opcional).** Com `HABBLAUD_ANTIGRAVITY=1`, as conversas abertas da CLI `agy` e do
+  app Antigravity 2.0 viram personagens na sala do projeto, com o selo **AGY**, o que estão fazendo, o modelo e os
+  tokens. O Habblaud só lê os arquivos que o Antigravity já grava em `~/.gemini` (a trava de presença de cada conversa,
+  o transcript e, para a pasta do projeto, o cache das últimas conversas e os logs da CLI), sem chamada de rede, sem
+  abrir o token de login nem os bancos SQLite. Uma pergunta pendente levanta a mão. Quem já manda o Antigravity por
+  `POST /api/external/events` não ganha personagem duplicado. Esses agentes não sobem ao Habblaud World. Contribuição
+  de @roblesleo (#309).
+
 ## [1.0.11] - 2026-12-16
 
 ### Adicionado

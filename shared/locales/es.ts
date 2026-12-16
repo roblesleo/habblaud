@@ -3970,5 +3970,15 @@ export const ES: Readonly<Record<string, string>> = {
   "Chave do hook do Codex: monta {0} em {1}, somente leitura.": "Clave del hook de Codex: monta {0} en {1}, solo lectura.",
   "Chave do hook do Codex com modo 0640: o usuário do container (uid {0}) é outro e a lê pelo grupo {1}.": "Clave del hook de Codex con modo 0640: el usuario del contenedor (uid {0}) es otro y la lee por el grupo {1}.",
   "  Codex {0} ({1}): {2}{3}": "  Codex {0} ({1}): {2}{3}",
+  "O Antigravity não recebe mensagens pelo escritório: escreva no próprio Antigravity": "Antigravity no recibe mensajes desde la oficina: escribe en el propio Antigravity",
+  "   Antigravity: {0} pasta(s), {1} conversa(s) aberta(s).": "   Antigravity: {0} carpeta(s), {1} conversación(es) abierta(s).",
+  "   Antigravity: nenhuma pasta do Antigravity encontrada (defina HABBLAUD_ANTIGRAVITY_DIRS).": "   Antigravity: no se encontró ninguna carpeta de Antigravity (define HABBLAUD_ANTIGRAVITY_DIRS).",
+  "o Antigravity não recebe mensagens pelo escritório": "Antigravity no recibe mensajes desde la oficina",
+  "Gerando a imagem {0}": "Generando la imagen {0}",
+  "Gerando uma imagem": "Generando una imagen",
+  "Usando o navegador": "Usando el navegador",
+  "Agente principal (Antigravity)": "Agente principal (Antigravity)",
+  "Antigravity: falha na varredura ({0}).": "Antigravity: falló el escaneo ({0}).",
+  "responder no Antigravity": "responder en Antigravity",
 
 };

@@ -127,6 +127,11 @@ export interface ExternalSourceOptions {
   now?: () => number;
   /** Varredura das sessões esquecidas (desligada nos testes, que chamam sweep()). */
   sweep?: boolean;
+  /**
+   * A sessão já está no escritório por uma fonte própria (ex.: a conversa do Antigravity lida dos arquivos): os
+   * eventos dela são aceitos e ignorados, para não haver dois personagens da mesma conversa.
+   */
+  claimed?: (session: string) => boolean;
 }
 
 /** Os eventos não contam tokens nem custo: só as atividades (toolCalls). */
@@ -195,6 +200,10 @@ export class ExternalSource implements AgentSource, ExternalLive {
   }
 
   applyEvent(ev: ExternalEvent): ExternalApplyResult {
+    if (this.opts.claimed?.(ev.session)) {
+      this.release(ev.session);
+      return { ok: true };
+    }
     const now = this.now();
     const tool = this.toolOf(ev);
     const key = `${tool.account}:${ev.session}`;
@@ -263,6 +272,12 @@ export class ExternalSource implements AgentSource, ExternalLive {
   private setStatus(s: SessionState, status: AgentStatus, waitingFor?: string): void {
     s.status = status;
     this.opts.office.setStatus(s.key, status, waitingFor);
+  }
+
+  /** Tira do escritório as sessões desta conversa (de qualquer ferramenta): uma fonte própria passou a mostrá-la. */
+  release(session: string): void {
+    const id = session.toLowerCase();
+    for (const s of [...this.sessions.values()]) if (s.session.toLowerCase() === id) this.close(s);
   }
 
   private close(s: SessionState): void {

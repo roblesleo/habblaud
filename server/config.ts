@@ -56,6 +56,8 @@ export interface ServerConfig {
   codex: boolean;
   /** Observa as sessões da CLI do Grok Build (sources/grok/); HABBLAUD_GROK=0 desliga. */
   grok: boolean;
+  /** Observa as conversas do Google Antigravity (sources/antigravity/); desligada por padrão, HABBLAUD_ANTIGRAVITY=1 liga. */
+  antigravity: boolean;
   /** Servidor do OpenCode observado (sources/opencode/); ausente = desligada (sem HABBLAUD_OPENCODE_URL). */
   opencode?: OpenCodeConfig;
   /** Por que a fonte do OpenCode ficou desligada com a configuração errada (vai para o log ao iniciar). */
@@ -332,6 +334,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     updateCheck: !env.HABBLAUD_UPDATE_CHECK?.trim() || isTruthy(env.HABBLAUD_UPDATE_CHECK),
     codex: !env.HABBLAUD_CODEX?.trim() || isTruthy(env.HABBLAUD_CODEX),
     grok: !env.HABBLAUD_GROK?.trim() || isTruthy(env.HABBLAUD_GROK),
+    antigravity: isTruthy(env.HABBLAUD_ANTIGRAVITY),
     opencode: opencode.config,
     opencodeWarning: opencode.warning,
     external: !env.HABBLAUD_EXTERNAL?.trim() || isTruthy(env.HABBLAUD_EXTERNAL),
