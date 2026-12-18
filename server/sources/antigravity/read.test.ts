@@ -82,6 +82,19 @@ describe('Antigravity: passos do transcript', () => {
     expect(parseStep('')).toBeUndefined();
   });
 
+  it('a pasta de trabalho vem de qualquer ferramenta com Cwd (run_workflow), também como texto JSON com aspas', () => {
+    const st = emptyState();
+    applyStep(st, step(USER), 0);
+    applyStep(st, step(planner(1, [{ name: 'run_command', args: { CommandLine: 'ls' } }])), 0);
+    expect(st.cwdHint).toBeUndefined();
+    const ev = applyStep(st, step(planner(2, [{ name: 'run_workflow', args: { Cwd: '"/work/app"', Description: '"Auditar o repositório"' } }])), 0);
+    expect(st.cwdHint).toBe('/work/app');
+    expect(ev[0]).toMatchObject({ type: 'tool', tool: 'run_workflow' });
+    expect(ev[0].desc.text).toContain('Auditar o repositório');
+    applyStep(st, step(planner(3, [{ name: 'run_command', args: { CommandLine: 'ls', Cwd: 'relativa' } }])), 0);
+    expect(st.cwdHint).toBe('/work/app');
+  });
+
   it('um turno: pedido, ferramenta em andamento, resultado, resposta final', () => {
     const st = emptyState();
     const ev1 = applyStep(st, step(USER), 0);

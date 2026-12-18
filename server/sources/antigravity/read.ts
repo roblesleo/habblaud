@@ -320,6 +320,8 @@ export function describeAntigravityTool(call: ToolCall): ActivityDescription {
       return describeTool('WebSearch', { query: arg(a, 'query', 'Query') });
     case 'read_url_content':
       return describeTool('WebFetch', { url: arg(a, 'Url', 'url') });
+    case 'run_workflow':
+      return describeTool('Task', { description: arg(a, 'Description') });
     case 'invoke_subagent':
       return describeTool('Task', { description: arg(a, 'Role'), subagent_type: arg(a, 'TypeName'), prompt: arg(a, 'Prompt') });
     case 'send_message':
@@ -419,7 +421,8 @@ export function applyStep(state: ConversationState, step: Step, fallbackAt: numb
     state.status = 'working';
     tools.forEach((call, i) => {
       const cwd = arg(call.args, 'Cwd');
-      if (call.name === 'run_command' && cwd) state.cwdHint = cwd;
+      // Pasta de trabalho de qualquer ferramenta que a informe (run_command, run_workflow...).
+      if (cwd?.startsWith('/')) state.cwdHint = cwd;
       const id = `step:${step.index}:${i}`;
       const desc = describeAntigravityTool(call);
       state.pending.push({ id, name: call.name, at, desc });
