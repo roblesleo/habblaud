@@ -3996,5 +3996,7 @@ export const FR: Readonly<Record<string, string>> = {
   "Agente principal (Antigravity)": "Agent principal (Antigravity)",
   "Antigravity: falha na varredura ({0}).": "Antigravity : échec de l'analyse ({0}).",
   "responder no Antigravity": "répondre dans Antigravity",
+  "comando agy usage do Antigravity": "commande agy usage d'Antigravity",
+  "Cota dos modelos Gemini, lida da saída do comando agy usage.": "Quota des modèles Gemini, lu dans la sortie de la commande agy usage.",
 
 };

@@ -61,6 +61,16 @@ describe('painel de uso', () => {
     ];
     expect(usageCardAccounts(accounts).map((a) => a.id)).toEqual(['.claude', '.codex']);
   });
+
+  it('o Antigravity só ganha cartão com a cota lida do agy usage', () => {
+    const accounts = [
+      { id: '.claude', provider: 'claude' as const, usageStatus: 'disabled' as const },
+      { id: 'antigravity-cli', provider: 'antigravity' as const, usageStatus: 'ok' as const },
+      { id: 'antigravity', provider: 'antigravity' as const, usageStatus: 'disabled' as const },
+    ];
+    expect(usageCardAccounts(accounts).map((a) => a.id)).toEqual(['.claude', 'antigravity-cli']);
+    expect(sourceLabel({ source: 'antigravity', fetchedAt: 0 })).toBe('comando agy usage do Antigravity');
+  });
 });
 
 describe('medidores do cartão: só as janelas que o plano tem', () => {

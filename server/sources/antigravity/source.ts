@@ -28,6 +28,7 @@ import type { Office } from '../../model/office';
 import { createLockProber, type LockProber, type LockState } from '../codex/locks';
 import type { AgentSource } from '../source';
 import { detectAntigravityAccounts, discoverAntigravityDirs } from './accounts';
+import { AgyUsageReader, agyUsagePath } from './usage';
 import {
   applyStep,
   CONVERSATION_ID_RE,
@@ -53,6 +54,8 @@ export const POLL_MS = 1_000;
 export const RECENT_MS = 10 * 60_000;
 /** Logs da CLI modificados há menos disto entram na busca da pasta. */
 export const LOG_WINDOW_MS = 48 * 3_600_000;
+/** Intervalo da releitura da cota. */
+export const USAGE_MS = 5_000;
 /** Transcript lido de uma vez no máximo (o resto do começo fica de fora dos tokens). */
 const READ_MAX = 32 * 1_048_576;
 
@@ -70,6 +73,8 @@ export interface AntigravitySourceOptions {
   pollMs?: number;
   /** Uma conversa entrou no escritório: o agente externo da mesma conversa (ganchos) deve sair. */
   onClaim?: (conversationId: string) => void;
+  /** Pasta do uso (HABBLAUD_USAGE_DIR): a cota vem de `<pasta>/antigravity/<conta>.json` (`agy usage --json`). */
+  usageDir?: string;
 }
 
 interface Track {
@@ -109,6 +114,8 @@ export class AntigravitySource implements AgentSource {
   private logCache = new Map<string, { size: number; map: Map<string, string> }>();
   private timer: ReturnType<typeof setInterval> | null = null;
   private stopped = false;
+  private readonly usageReader = new AgyUsageReader();
+  private usageReadAt = -Infinity;
 
   constructor(private readonly opts: AntigravitySourceOptions) {
     this.now = opts.now ?? Date.now;
@@ -182,6 +189,7 @@ export class AntigravitySource implements AgentSource {
       }
       acc.open = open;
     }
+    this.refreshUsage(now);
     for (const [key, track] of this.tracks) {
       if (live.has(key)) {
         delete track.missingSince;
@@ -195,6 +203,18 @@ export class AntigravitySource implements AgentSource {
       if (now - track.missingSince < GONE_MS) continue;
       if (track.inOffice) this.opts.office.closeMain(key);
       this.tracks.delete(key);
+    }
+  }
+
+  /** A cota de cada conta, do arquivo do `agy usage` (sem o arquivo, a conta fica sem dados de uso). */
+  private refreshUsage(now: number): void {
+    const dir = this.opts.usageDir;
+    if (!dir || now - this.usageReadAt < USAGE_MS) return;
+    this.usageReadAt = now;
+    for (const acc of this.accs) {
+      const usage = this.usageReader.read(agyUsagePath(dir, acc.dir), now);
+      if (usage) this.opts.accounts.setUsage(acc.id, usage);
+      else this.opts.accounts.clearUsage(acc.id, 'antigravity');
     }
   }
 

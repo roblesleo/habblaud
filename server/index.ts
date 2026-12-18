@@ -172,7 +172,7 @@ if (grok) agents.add(grok);
 // mandando para POST /api/external/events), e a fonte externa passa a ignorar os eventos dela.
 const antigravityDirs = config.antigravity ? discoverAntigravityDirs(process.env, config.home) : [];
 const antigravity = antigravityDirs.length
-  ? new AntigravitySource({ accounts, office, dirs: antigravityDirs, env: process.env, home: config.home, onClaim: (id) => external?.release(id) })
+  ? new AntigravitySource({ accounts, office, dirs: antigravityDirs, env: process.env, home: config.home, onClaim: (id) => external?.release(id), usageDir: config.usageDir })
   : undefined;
 if (antigravity) agents.add(antigravity);
 // Fonte do OpenCode (sources/opencode/): desligada por padrão; liga com HABBLAUD_OPENCODE_URL (ver config.ts).

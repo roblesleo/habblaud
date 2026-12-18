@@ -23,6 +23,7 @@ export const SOURCE_LABEL: Record<NonNullable<AccountInfo['usage']>['source'], s
   cache: tr('cache do /usage do Claude Code'),
   statusline: tr('ao vivo (statusline do Claude Code)'),
   codex: tr('arquivos do Codex'),
+  antigravity: tr('comando agy usage do Antigravity'),
 };
 
 /** Origem para mostrar: o arquivo ao vivo pode ter sido gravado pelo mod do Habblaud ou pelo tap. */
@@ -268,9 +269,16 @@ export function codexUsageNote(a: Pick<AccountInfo, 'usage' | 'usageStatus' | 'p
   return tr('O Codex só grava o uso enquanto alguma sessão roda: estes números são da última leitura ({0}).', [age]);
 }
 
-/** Contas com cartão de uso. OpenCode, Grok Build e Antigravity ficam de fora: o cartão é o das janelas de plano do Claude Code e do Codex (o Grok Build mostra tokens e custo no próprio agente). */
-export function usageCardAccounts<T extends Pick<AccountInfo, 'provider'>>(accounts: readonly T[]): T[] {
-  return accounts.filter((a) => a.provider !== 'opencode' && a.provider !== 'grok' && a.provider !== 'antigravity');
+/**
+ * Contas com cartão de uso. OpenCode e Grok Build ficam de fora: o cartão é o das janelas de plano do Claude Code e do
+ * Codex (o Grok Build mostra tokens e custo no próprio agente). O Antigravity só entra quando há a cota lida do
+ * `agy usage` (não há o que ativar nele: sem o arquivo, nada de cartão vazio).
+ */
+export function usageCardAccounts<T extends Pick<AccountInfo, 'provider'> & Partial<Pick<AccountInfo, 'usageStatus'>>>(accounts: readonly T[]): T[] {
+  return accounts.filter((a) => {
+    if (a.provider === 'antigravity') return !!a.usageStatus && a.usageStatus !== 'disabled';
+    return a.provider !== 'opencode' && a.provider !== 'grok';
+  });
 }
 
 export class UsageCards {
@@ -462,8 +470,10 @@ export class UsageCards {
   private updateTip(r: CardRefs, a: AccountInfo, state: CardState, meters: UsageMeter[], now: number): void {
     const codex = isCodex(a);
     setText(r.tipTitle, `${a.name}${codex && !/codex/i.test(a.name) ? ' · Codex' : ''}${a.plan ? tr(' · plano {0}', [a.plan]) : ''}`);
+    const agy = a.provider === 'antigravity';
     const rows: [string, string][] = [];
     if (codex) rows.push([tr('Ferramenta'), 'Codex']);
+    if (agy) rows.push([tr('Ferramenta'), 'Antigravity']);
     if (a.email) rows.push(['E-mail', a.email]);
     if (a.organization) rows.push([tr('Organização'), a.organization]);
     if (a.plan) rows.push([tr('Plano'), a.plan]);
@@ -473,8 +483,8 @@ export class UsageCards {
     if (u && hasWindows(a)) {
       for (const m of meters) rows.push([m.row, m.view?.summary ?? '—']);
       // Opus e Sonnet são janelas do Claude: no Codex não existem.
-      const opus = codex ? null : usageWindowView(u.sevenDayOpus, u.fetchedAt, now, WEEK_MS);
-      const sonnet = codex ? null : usageWindowView(u.sevenDaySonnet, u.fetchedAt, now, WEEK_MS);
+      const opus = codex || agy ? null : usageWindowView(u.sevenDayOpus, u.fetchedAt, now, WEEK_MS);
+      const sonnet = codex || agy ? null : usageWindowView(u.sevenDaySonnet, u.fetchedAt, now, WEEK_MS);
       if (opus) rows.push([tr('Opus (semana)'), opus.summary]);
       if (sonnet) rows.push([tr('Sonnet (semana)'), sonnet.summary]);
     }
@@ -490,6 +500,14 @@ export class UsageCards {
       const note = codexUsageNote(a, now);
       setText(r.tipNote, note);
       setHidden(r.tipNote, !note);
+      setHidden(r.tipSetup, true);
+      return;
+    }
+
+    // Antigravity: a cota dos modelos Gemini, sem o passo a passo do Claude Code.
+    if (agy) {
+      setText(r.tipNote, tr('Cota dos modelos Gemini, lida da saída do comando agy usage.'));
+      setHidden(r.tipNote, false);
       setHidden(r.tipSetup, true);
       return;
     }

@@ -1,6 +1,6 @@
 // Fonte do Antigravity contra uma pasta falsa: conversa aberta (trava segurada), turno, tokens, pasta do projeto pelos
 // arquivos, pergunta pendente, saída, sondagem sem trava visível e a convivência com os agentes externos (ganchos).
-import { appendFileSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AgentInfo } from '../../../shared/types';
@@ -90,6 +90,7 @@ function harness(opts: { mode?: LockProber['mode']; external?: boolean } = {}) {
     now: () => clock.t,
     lockProber: prober,
     pollMs: 60_000,
+    usageDir: join(tmp.dir, 'usage'),
     onClaim: (id) => {
       claimed.push(id);
       external?.release(id);
@@ -254,5 +255,29 @@ describe('fonte do Antigravity', () => {
     source.poll();
     expect(source.sources()).toEqual([]);
     expect(accounts.allEntries().filter((a) => a.detected.provider === 'antigravity')).toEqual([]);
+  });
+});
+
+describe('cota do agy usage', () => {
+  it('o arquivo da conta vira o uso dela; sem o arquivo, a conta volta a ficar sem dados', () => {
+    const h = harness();
+    const file = join(h.tmp.dir, 'usage', 'antigravity', 'antigravity-cli.json');
+    h.source.poll();
+    expect(h.accounts.usage.view('antigravity-cli', h.clock.t).status).toBe('disabled');
+
+    mkdirSync(join(h.tmp.dir, 'usage', 'antigravity'), { recursive: true });
+    const out = { command: { data: { groups: [{ name: 'Gemini Models', buckets: [{ window: '5h', remaining_fraction: 0.75, reset_time: '2026-12-16T14:00:00Z' }] }] } } };
+    writeFileSync(file, JSON.stringify(out));
+    utimesSync(file, h.clock.t / 1000, h.clock.t / 1000);
+    h.clock.t += 5_000;
+    h.source.poll();
+    const view = h.accounts.usage.view('antigravity-cli', h.clock.t);
+    expect(view.status).toBe('ok');
+    expect(view.usage).toMatchObject({ source: 'antigravity', fiveHour: { utilization: 25 } });
+
+    rmSync(file);
+    h.clock.t += 5_000;
+    h.source.poll();
+    expect(h.accounts.usage.view('antigravity-cli', h.clock.t).status).toBe('disabled');
   });
 });
